@@ -1,0 +1,76 @@
+{
+  "base": "51b1f214ab522b2737f2833b43a55b42fa219dc2",
+  "candidate": "0d53a617f6cd2daa5379817c5ae3a7093065ffcc",
+  "allowed_paths": [
+    "test/toolbox-title.html",
+    "src/component/toolbox/ToolboxView.ts"
+  ],
+  "regression_paths": [
+    "test/toolbox-title.html"
+  ],
+  "timeout_seconds": 300,
+  "command": [
+    "node",
+    "-e",
+    "const {chromium}=require('./.probe/node_modules/playwright-core');\nconst kind=process.argv[1];\n(async()=>{\n const browser=await chromium.launch();\n try {\n for(const renderer of ['canvas','svg']){\n const page=await browser.newPage({viewport:{width:460,height:150}});\n await page.setContent('<body style=\"margin:0\"><div id=\"chart\" style=\"width:460px;height:150px\"></div>');\n await page.addScriptTag({path:'.probe/echarts.js'});\n const [x,y]=await page.evaluate(([renderer,kind])=>{\n const chart=echarts.init(document.getElementById('chart'),null,{renderer});\n const style=kind==='custom'?{textPosition:'left',textAlign:'left'}:{};\n chart.setOption({animation:false,toolbox:{right:kind==='normal'?200:5,top:58,feature:{myFeature:{show:true,title:'My Feature title\\nyes yes',icon:'path://M0 0L15 0L15 15L0 15Z',emphasis:{iconStyle:style},onclick(){}}}}});\n const zr=chart.getZr(); zr.flush();\n window.icon=zr.storage.getDisplayList().find(x=>x.getTextContent()?.style.text?.includes('My Feature'));\n return icon.transformCoordToGlobal(0,0);\n },[renderer,kind]);\n for(let i=0;i<2;i++){\n await page.mouse.move(1,1); await page.mouse.move(x,y); await page.waitForTimeout(100);\n const [position,align,left,right,top,bottom,hidden]=await page.evaluate(()=>{\n const text=icon.getTextContent(),m=text.getComputedTransform(),r=text.getBoundingRect().clone(); r.applyTransform(m);\n return [icon.textConfig.position,text.style.align,r.x,r.x+r.width,r.y,r.y+r.height,text.ignore];\n });\n console.log(renderer,kind,position,align,left,right,top,bottom);\n if(hidden || left<0 || right>460 || top<0 || bottom>150)throw Error('title hidden or clipped');\n if(kind==='custom' && (position!=='left'||align!=='left'||right>x-10))throw Error('left title overridden');\n if(kind!=='custom' && top<y+10)throw Error('automatic placement changed');\n }\n await page.close();\n }\n console.log(kind+' passed');\n }finally{await browser.close()}\n})().catch(e=>{console.error(e.message);process.exitCode=1});\n",
+    "custom"
+  ],
+  "before": {
+    "exit": 1,
+    "contains": "left title overridden"
+  },
+  "after": {
+    "exit": 0,
+    "contains": "custom passed"
+  },
+  "readiness": {
+    "live_entrypoint": "Hover a two-line toolbox title in Canvas and SVG",
+    "setup": {
+      "name": "Build ECharts and load Playwright",
+      "command": [
+        "bash",
+        "-c",
+        "set -e; HUSKY=0 npm ci --no-audit --no-fund >install.log 2>&1; node build/build.js --type all >build.log 2>&1; npm install --prefix .probe --ignore-scripts --no-fund --no-audit playwright-core@1.66.1 >browser.log 2>&1; cp dist/echarts.js .probe/echarts.js; git restore -- dist/echarts.js dist/echarts.js.map; echo build-ready"
+      ],
+      "contains": "build-ready"
+    },
+    "controls": [
+      {
+        "kind": "normal",
+        "name": "normal automatic title",
+        "command": [
+          "node",
+          "-e",
+          "const {chromium}=require('./.probe/node_modules/playwright-core');\nconst kind=process.argv[1];\n(async()=>{\n const browser=await chromium.launch();\n try {\n for(const renderer of ['canvas','svg']){\n const page=await browser.newPage({viewport:{width:460,height:150}});\n await page.setContent('<body style=\"margin:0\"><div id=\"chart\" style=\"width:460px;height:150px\"></div>');\n await page.addScriptTag({path:'.probe/echarts.js'});\n const [x,y]=await page.evaluate(([renderer,kind])=>{\n const chart=echarts.init(document.getElementById('chart'),null,{renderer});\n const style=kind==='custom'?{textPosition:'left',textAlign:'left'}:{};\n chart.setOption({animation:false,toolbox:{right:kind==='normal'?200:5,top:58,feature:{myFeature:{show:true,title:'My Feature title\\nyes yes',icon:'path://M0 0L15 0L15 15L0 15Z',emphasis:{iconStyle:style},onclick(){}}}}});\n const zr=chart.getZr(); zr.flush();\n window.icon=zr.storage.getDisplayList().find(x=>x.getTextContent()?.style.text?.includes('My Feature'));\n return icon.transformCoordToGlobal(0,0);\n },[renderer,kind]);\n for(let i=0;i<2;i++){\n await page.mouse.move(1,1); await page.mouse.move(x,y); await page.waitForTimeout(100);\n const [position,align,left,right,top,bottom,hidden]=await page.evaluate(()=>{\n const text=icon.getTextContent(),m=text.getComputedTransform(),r=text.getBoundingRect().clone(); r.applyTransform(m);\n return [icon.textConfig.position,text.style.align,r.x,r.x+r.width,r.y,r.y+r.height,text.ignore];\n });\n console.log(renderer,kind,position,align,left,right,top,bottom);\n if(hidden || left<0 || right>460 || top<0 || bottom>150)throw Error('title hidden or clipped');\n if(kind==='custom' && (position!=='left'||align!=='left'||right>x-10))throw Error('left title overridden');\n if(kind!=='custom' && top<y+10)throw Error('automatic placement changed');\n }\n await page.close();\n }\n console.log(kind+' passed');\n }finally{await browser.close()}\n})().catch(e=>{console.error(e.message);process.exitCode=1});\n",
+          "normal"
+        ],
+        "contains": "normal passed"
+      },
+      {
+        "kind": "boundary",
+        "name": "boundary automatic title",
+        "command": [
+          "node",
+          "-e",
+          "const {chromium}=require('./.probe/node_modules/playwright-core');\nconst kind=process.argv[1];\n(async()=>{\n const browser=await chromium.launch();\n try {\n for(const renderer of ['canvas','svg']){\n const page=await browser.newPage({viewport:{width:460,height:150}});\n await page.setContent('<body style=\"margin:0\"><div id=\"chart\" style=\"width:460px;height:150px\"></div>');\n await page.addScriptTag({path:'.probe/echarts.js'});\n const [x,y]=await page.evaluate(([renderer,kind])=>{\n const chart=echarts.init(document.getElementById('chart'),null,{renderer});\n const style=kind==='custom'?{textPosition:'left',textAlign:'left'}:{};\n chart.setOption({animation:false,toolbox:{right:kind==='normal'?200:5,top:58,feature:{myFeature:{show:true,title:'My Feature title\\nyes yes',icon:'path://M0 0L15 0L15 15L0 15Z',emphasis:{iconStyle:style},onclick(){}}}}});\n const zr=chart.getZr(); zr.flush();\n window.icon=zr.storage.getDisplayList().find(x=>x.getTextContent()?.style.text?.includes('My Feature'));\n return icon.transformCoordToGlobal(0,0);\n },[renderer,kind]);\n for(let i=0;i<2;i++){\n await page.mouse.move(1,1); await page.mouse.move(x,y); await page.waitForTimeout(100);\n const [position,align,left,right,top,bottom,hidden]=await page.evaluate(()=>{\n const text=icon.getTextContent(),m=text.getComputedTransform(),r=text.getBoundingRect().clone(); r.applyTransform(m);\n return [icon.textConfig.position,text.style.align,r.x,r.x+r.width,r.y,r.y+r.height,text.ignore];\n });\n console.log(renderer,kind,position,align,left,right,top,bottom);\n if(hidden || left<0 || right>460 || top<0 || bottom>150)throw Error('title hidden or clipped');\n if(kind==='custom' && (position!=='left'||align!=='left'||right>x-10))throw Error('left title overridden');\n if(kind!=='custom' && top<y+10)throw Error('automatic placement changed');\n }\n await page.close();\n }\n console.log(kind+' passed');\n }finally{await browser.close()}\n})().catch(e=>{console.error(e.message);process.exitCode=1});\n",
+          "boundary"
+        ],
+        "contains": "boundary passed"
+      }
+    ],
+    "exclusions": {
+      "failure": "This changes title layout only. The probe checks for hidden and clipped titles."
+    },
+    "suite": {
+      "name": "ECharts unit tests",
+      "command": [
+        "bash",
+        "-o",
+        "pipefail",
+        "-c",
+        "npm run test -- --runInBand 2>&1 | tail -6"
+      ],
+      "contains": "282 passed"
+    }
+  }
+}
