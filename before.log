@@ -1,0 +1,25 @@
+canvas gap false [
+  'start corner 5',
+  'middle corner 4',
+  'middle corner 8',
+  'end corner 3'
+]
+canvas gap true [
+  'start corner 5',
+  'middle corner 4',
+  'middle corner 8',
+  'end corner 3'
+]
+svg gap false [
+  'start corner 5',
+  'middle corner 4',
+  'middle corner 8',
+  'end corner 3'
+]
+svg gap true [
+  'start corner 5',
+  'middle corner 4',
+  'middle corner 8',
+  'end corner 3'
+]
+unexpected step corners start corner 5, middle corner 4, middle corner 8, end corner 3, start corner 5, middle corner 4, middle corner 8, end corner 3, start corner 5, middle corner 4, middle corner 8, end corner 3, start corner 5, middle corner 4, middle corner 8, end corner 3

@@ -1,0 +1,76 @@
+{
+  "base": "51b1f214ab522b2737f2833b43a55b42fa219dc2",
+  "candidate": "ea01ebf38e5dbc3367ae0b20226bae2418ef1e6c",
+  "allowed_paths": [
+    "test/line-step.html",
+    "src/chart/line/LineView.ts"
+  ],
+  "regression_paths": [
+    "test/line-step.html"
+  ],
+  "timeout_seconds": 300,
+  "command": [
+    "node",
+    "-e",
+    "const {chromium}=require('./.probe/node_modules/playwright-core');\nconst kind=process.argv[1], html=require('fs').readFileSync('test/line-step.html','utf8');\nconst script=html.slice(html.lastIndexOf('<script>')+8,html.lastIndexOf('</script>'));\n(async()=>{\n const b=await chromium.launch();\n try{\n let errors=[];\n for(const renderer of ['canvas','svg']){\n const p=await b.newPage({viewport:{width:660,height:360}});\n await p.setContent('<div id=\"main3\" style=\"width:640px;height:340px\"></div>');\n await p.addScriptTag({path:'.probe/echarts.js'});\n for(const flip of [false,true]){\n const result=await p.evaluate(({renderer,kind,script,flip})=>{\n let option;\n Function('require','testHelper',script)((deps,cb)=>cb(echarts),{create(e,id,o){option=o.option}});\n const chart=echarts.init(document.querySelector('#main3'),null,{renderer});\n option.animation=false;\n if(flip)[option.xAxis,option.yAxis]=[option.yAxis,option.xAxis];\n for(const s of option.series){\n if(kind==='connected')s.connectNulls=true;\n if(kind==='complete')s.data[2]=s.data[0]+1;\n }\n chart.setOption(option);\n const out=[];\n chart.getModel().eachSeries(m=>{\n const view=chart.getViewOfSeriesModel(m),s=m.get('step'),pts=view._polyline.shape.points;\n const axis=flip?1:0, count=s==='middle'?2:1;\n const valid=i=>Number.isFinite(pts[i])&&Number.isFinite(pts[i+1]);\n const n=kind==='connected'?4:5;\n if(pts.length!==2*(n+(n-1)*count)||pts.length!==view._polygon.shape.stackedOnPoints.length)out.push(s+' alignment');\n for(let j=0;j<pts.length/2;j++){\n const expected=kind!=='gap'||j<=1+count||j>=3*(1+count);\n if(valid(j*2)!==expected)out.push(s+' corner '+j);\n }\n });\n window.chart=chart;\n return out;\n },{renderer,kind,flip,script});\n console.log(renderer,kind,flip,result);\n errors.push(...result);\n if(!flip&&process.env.SHOT)await p.screenshot({path:process.env.SHOT+'-'+renderer+'.png'});\n await p.evaluate(()=>chart.dispose());\n }\n await p.close();\n }\n if(errors.length)throw Error('unexpected step corners '+errors.join(', '));\n console.log(kind+' passed');\n }finally{await b.close()}\n})().catch(e=>{console.error(e.message);process.exitCode=1});\n",
+    "gap"
+  ],
+  "before": {
+    "exit": 1,
+    "contains": "unexpected step corners"
+  },
+  "after": {
+    "exit": 0,
+    "contains": "gap passed"
+  },
+  "readiness": {
+    "live_entrypoint": "Step gaps on both axes in Canvas and SVG",
+    "setup": {
+      "name": "Build ECharts and load Playwright",
+      "command": [
+        "bash",
+        "-c",
+        "set -e; HUSKY=0 npm ci --no-audit --no-fund >install.log 2>&1; node build/build.js --type all >build.log 2>&1; npm install --prefix .probe --ignore-scripts --no-fund --no-audit playwright-core@1.66.1 >browser.log 2>&1; cp dist/echarts.js .probe/echarts.js; git restore -- dist/echarts.js dist/echarts.js.map; echo build-ready"
+      ],
+      "contains": "build-ready"
+    },
+    "controls": [
+      {
+        "kind": "boundary",
+        "name": "connected step lines",
+        "command": [
+          "node",
+          "-e",
+          "const {chromium}=require('./.probe/node_modules/playwright-core');\nconst kind=process.argv[1], html=require('fs').readFileSync('test/line-step.html','utf8');\nconst script=html.slice(html.lastIndexOf('<script>')+8,html.lastIndexOf('</script>'));\n(async()=>{\n const b=await chromium.launch();\n try{\n let errors=[];\n for(const renderer of ['canvas','svg']){\n const p=await b.newPage({viewport:{width:660,height:360}});\n await p.setContent('<div id=\"main3\" style=\"width:640px;height:340px\"></div>');\n await p.addScriptTag({path:'.probe/echarts.js'});\n for(const flip of [false,true]){\n const result=await p.evaluate(({renderer,kind,script,flip})=>{\n let option;\n Function('require','testHelper',script)((deps,cb)=>cb(echarts),{create(e,id,o){option=o.option}});\n const chart=echarts.init(document.querySelector('#main3'),null,{renderer});\n option.animation=false;\n if(flip)[option.xAxis,option.yAxis]=[option.yAxis,option.xAxis];\n for(const s of option.series){\n if(kind==='connected')s.connectNulls=true;\n if(kind==='complete')s.data[2]=s.data[0]+1;\n }\n chart.setOption(option);\n const out=[];\n chart.getModel().eachSeries(m=>{\n const view=chart.getViewOfSeriesModel(m),s=m.get('step'),pts=view._polyline.shape.points;\n const axis=flip?1:0, count=s==='middle'?2:1;\n const valid=i=>Number.isFinite(pts[i])&&Number.isFinite(pts[i+1]);\n const n=kind==='connected'?4:5;\n if(pts.length!==2*(n+(n-1)*count)||pts.length!==view._polygon.shape.stackedOnPoints.length)out.push(s+' alignment');\n for(let j=0;j<pts.length/2;j++){\n const expected=kind!=='gap'||j<=1+count||j>=3*(1+count);\n if(valid(j*2)!==expected)out.push(s+' corner '+j);\n }\n });\n window.chart=chart;\n return out;\n },{renderer,kind,flip,script});\n console.log(renderer,kind,flip,result);\n errors.push(...result);\n if(!flip&&process.env.SHOT)await p.screenshot({path:process.env.SHOT+'-'+renderer+'.png'});\n await p.evaluate(()=>chart.dispose());\n }\n await p.close();\n }\n if(errors.length)throw Error('unexpected step corners '+errors.join(', '));\n console.log(kind+' passed');\n }finally{await b.close()}\n})().catch(e=>{console.error(e.message);process.exitCode=1});\n",
+          "connected"
+        ],
+        "contains": "connected passed"
+      },
+      {
+        "kind": "normal",
+        "name": "complete step lines",
+        "command": [
+          "node",
+          "-e",
+          "const {chromium}=require('./.probe/node_modules/playwright-core');\nconst kind=process.argv[1], html=require('fs').readFileSync('test/line-step.html','utf8');\nconst script=html.slice(html.lastIndexOf('<script>')+8,html.lastIndexOf('</script>'));\n(async()=>{\n const b=await chromium.launch();\n try{\n let errors=[];\n for(const renderer of ['canvas','svg']){\n const p=await b.newPage({viewport:{width:660,height:360}});\n await p.setContent('<div id=\"main3\" style=\"width:640px;height:340px\"></div>');\n await p.addScriptTag({path:'.probe/echarts.js'});\n for(const flip of [false,true]){\n const result=await p.evaluate(({renderer,kind,script,flip})=>{\n let option;\n Function('require','testHelper',script)((deps,cb)=>cb(echarts),{create(e,id,o){option=o.option}});\n const chart=echarts.init(document.querySelector('#main3'),null,{renderer});\n option.animation=false;\n if(flip)[option.xAxis,option.yAxis]=[option.yAxis,option.xAxis];\n for(const s of option.series){\n if(kind==='connected')s.connectNulls=true;\n if(kind==='complete')s.data[2]=s.data[0]+1;\n }\n chart.setOption(option);\n const out=[];\n chart.getModel().eachSeries(m=>{\n const view=chart.getViewOfSeriesModel(m),s=m.get('step'),pts=view._polyline.shape.points;\n const axis=flip?1:0, count=s==='middle'?2:1;\n const valid=i=>Number.isFinite(pts[i])&&Number.isFinite(pts[i+1]);\n const n=kind==='connected'?4:5;\n if(pts.length!==2*(n+(n-1)*count)||pts.length!==view._polygon.shape.stackedOnPoints.length)out.push(s+' alignment');\n for(let j=0;j<pts.length/2;j++){\n const expected=kind!=='gap'||j<=1+count||j>=3*(1+count);\n if(valid(j*2)!==expected)out.push(s+' corner '+j);\n }\n });\n window.chart=chart;\n return out;\n },{renderer,kind,flip,script});\n console.log(renderer,kind,flip,result);\n errors.push(...result);\n if(!flip&&process.env.SHOT)await p.screenshot({path:process.env.SHOT+'-'+renderer+'.png'});\n await p.evaluate(()=>chart.dispose());\n }\n await p.close();\n }\n if(errors.length)throw Error('unexpected step corners '+errors.join(', '));\n console.log(kind+' passed');\n }finally{await b.close()}\n})().catch(e=>{console.error(e.message);process.exitCode=1});\n",
+          "complete"
+        ],
+        "contains": "complete passed"
+      }
+    ],
+    "exclusions": {
+      "failure": "The probe covers static Cartesian step lines with area fills. It does not check animation timing."
+    },
+    "suite": {
+      "name": "ECharts unit tests",
+      "command": [
+        "bash",
+        "-o",
+        "pipefail",
+        "-c",
+        "npm run test -- --runInBand 2>&1 | tail -6"
+      ],
+      "contains": "282 passed"
+    }
+  }
+}
